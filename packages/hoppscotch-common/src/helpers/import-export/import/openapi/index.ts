@@ -601,6 +601,21 @@ const parseOpenAPIV3BodyFormData = (
   }
 }
 
+const isJsonMediaType = (contentType: string): boolean => {
+  const mime = contentType.split(";")[0]?.trim().toLowerCase() ?? ""
+  return mime === "application/json" || mime.endsWith("+json")
+}
+
+const serializeOpenAPIRequestBody = (
+  value: unknown,
+  contentType: string
+): string => {
+  if (typeof value === "string" && !isJsonMediaType(contentType)) {
+    return value
+  }
+  return JSON.stringify(value, null, 2)
+}
+
 const parseOpenAPIV3Body = (
   doc: OpenAPI.Document,
   op: OpenAPIV3.OperationObject | OpenAPIV31.OperationObject
@@ -647,20 +662,14 @@ const parseOpenAPIV3Body = (
 
       return {
         contentType,
-        body:
-          typeof sampleBody === "string"
-            ? sampleBody
-            : JSON.stringify(sampleBody, null, 2),
+        body: serializeOpenAPIRequestBody(sampleBody, contentType),
       } as HoppRESTReqBody
     } catch (_e) {
       // If we can't generate a sample, check for examples
       if (media.example !== undefined) {
         return {
           contentType,
-          body:
-            typeof media.example === "string"
-              ? media.example
-              : JSON.stringify(media.example, null, 2),
+          body: serializeOpenAPIRequestBody(media.example, contentType),
         } as HoppRESTReqBody
       }
       // Fallback to empty body
@@ -672,10 +681,7 @@ const parseOpenAPIV3Body = (
   if (media.example !== undefined) {
     return {
       contentType,
-      body:
-        typeof media.example === "string"
-          ? media.example
-          : JSON.stringify(media.example, null, 2),
+      body: serializeOpenAPIRequestBody(media.example, contentType),
     } as HoppRESTReqBody
   }
 
@@ -696,10 +702,7 @@ const parseOpenAPIV3Body = (
 
     return {
       contentType,
-      body:
-        typeof exampleValue === "string"
-          ? exampleValue
-          : JSON.stringify(exampleValue, null, 2),
+      body: serializeOpenAPIRequestBody(exampleValue, contentType),
     } as HoppRESTReqBody
   }
 
